@@ -11,19 +11,20 @@ namespace Hailstorm.Commands;
 internal sealed class RunSettings : CommandSettings
 {
     [CommandArgument(0, "[SCENARIOS]")]
-    [Description("Names of the scenarios to run. All scenarios run when omitted")]
+    [Description("Names of the scenarios to run. Asks for them when omitted, or runs all scenarios when the console is not interactive")]
     public string[] Scenarios { get; set; } = [];
 
     // also used by the host builder, which loads the matching appsettings file
-    [CommandOption("--environment <NAME>")]
+    [CommandOption("-e|--environment <NAME>")]
     [Description("Environment to test. Loads appsettings.<NAME>.json")]
     public string? Environment { get; set; }
 
-    [CommandOption("--host <URL>")]
+    // uppercase, because -h shows the help
+    [CommandOption("-H|--host <URL>")]
     [Description("Address of the API to test")]
     public string? Host { get; set; }
 
-    [CommandOption("--node <NAME>")]
+    [CommandOption("-n|--node <NAME>")]
     [Description("Configured node to test instead of the host")]
     public string? Node { get; set; }
 
@@ -35,11 +36,11 @@ internal sealed class RunSettings : CommandSettings
     [Description("Number of iterations to run at the same time")]
     public int? Concurrency { get; set; }
 
-    [CommandOption("--delay <MILLISECONDS>")]
+    [CommandOption("-d|--delay <MILLISECONDS>")]
     [Description("Minimum time to wait between steps")]
     public int? Delay { get; set; }
 
-    [CommandOption("--jitter <MILLISECONDS>")]
+    [CommandOption("-j|--jitter <MILLISECONDS>")]
     [Description("Most random time to add to each delay")]
     public int? Jitter { get; set; }
 

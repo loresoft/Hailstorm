@@ -103,6 +103,8 @@ public static class HailstormHost
     /// Starts the host, runs the scenarios selected on the command line, writes the report, and stops the host.
     /// </summary>
     /// <remarks>
+    /// Asks which scenarios to run when the command line has none, more than one is registered, and the console is interactive.
+    /// All scenarios run when the console is not interactive, such as on a build server.
     /// The host is not started when the command line cannot be parsed or asks for help.
     /// The first Ctrl+C stops the test run and writes the report. The second one ends the process.
     /// </remarks>

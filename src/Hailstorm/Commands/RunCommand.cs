@@ -18,7 +18,7 @@ namespace Hailstorm.Commands;
 /// <param name="registry">The registered scenarios.</param>
 /// <param name="options">The settings that the command line values are applied to.</param>
 /// <param name="outputs">The outputs to write the report to.</param>
-/// <param name="console">The console to show the progress on.</param>
+/// <param name="console">The console to ask for the scenarios and show the progress on.</param>
 internal sealed class RunCommand(
     IHost host,
     IHostApplicationLifetime lifetime,
@@ -36,7 +36,9 @@ internal sealed class RunCommand(
         if (context.Remaining.Raw.Count > 0)
             throw new InvalidOperationException($"Unknown arguments after '--': {string.Join(' ', context.Remaining.Raw)}");
 
-        var scenarios = registry.Find(settings.Scenarios);
+        var scenarios = settings.Scenarios.Length == 0 && registry.Names.Count > 1 && CanPrompt()
+            ? await PromptAsync(cancellationToken)
+            : registry.Find(settings.Scenarios);
 
         settings.ApplyTo(options.Value, scenarios);
 
@@ -53,6 +55,38 @@ internal sealed class RunCommand(
         {
             await host.StopAsync(CancellationToken.None);
         }
+    }
+
+    /// <summary>
+    /// Indicates whether the user can answer a prompt. A build server or a script would wait forever or fail.
+    /// </summary>
+    private bool CanPrompt()
+    {
+        if (!console.Profile.Capabilities.Interactive || !console.Profile.Capabilities.Ansi)
+            return false;
+
+        try
+        {
+            // the capabilities do not tell whether the input is redirected, but this throws when it is
+            console.Input.IsKeyAvailable();
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> PromptAsync(CancellationToken cancellationToken)
+    {
+        // the group selects all scenarios at once, and is not part of the result
+        var prompt = new MultiSelectionPrompt<string>()
+            .Title("Which scenarios do you want to run?")
+            .InstructionsText("[grey](Space to select, Enter to run)[/]")
+            .UseConverter(Markup.Escape)
+            .AddChoiceGroup("All scenarios", registry.Names);
+
+        return await prompt.ShowAsync(console, cancellationToken);
     }
 
     private async Task<int> RunAsync(IReadOnlyList<string> scenarios, bool verbose, CancellationToken cancellationToken)

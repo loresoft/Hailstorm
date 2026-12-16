@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using Spectre.Console;
+using Spectre.Console.Rendering;
 
 namespace Hailstorm.Tests;
 
@@ -16,6 +17,8 @@ public sealed class HailstormHostTests : IDisposable
     private readonly TestHostedService _hostedService = new();
 
     private bool _isInteractive;
+    private TestInput? _input;
+    private string[] _otherScenarios = [];
 
     public void Dispose()
     {
@@ -42,14 +45,20 @@ public sealed class HailstormHostTests : IDisposable
 
         builder.Services.AddSingleton<IHostedService>(_hostedService);
         builder.Services.AddTestScenario("Test", steps.Length == 0 ? [_step] : steps);
-        builder.Services.Replace(ServiceDescriptor.Singleton(AnsiConsole.Create(new AnsiConsoleSettings
+
+        foreach (var name in _otherScenarios)
+            builder.Services.AddTestScenario(name, _step);
+
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
         {
             Ansi = _isInteractive ? AnsiSupport.Yes : AnsiSupport.No,
             Interactive = _isInteractive ? InteractionSupport.Yes : InteractionSupport.No,
             Out = new AnsiConsoleOutput(_console),
             // a build server, such as GitHub Actions, would override the settings above
             Enrichment = new ProfileEnrichment { UseDefaultEnrichers = false },
-        })));
+        });
+
+        builder.Services.Replace(ServiceDescriptor.Singleton(_input is null ? console : new TestConsole(console, _input)));
 
         using var host = builder.Build();
 
@@ -95,6 +104,25 @@ public sealed class HailstormHostTests : IDisposable
 
         Assert.Contains("with concurrency 2 and 10 to 30 ms between steps.", ReadReport());
         Assert.Contains("- Host: https://primary.example.com/", ReadReport());
+    }
+
+    [Fact]
+    public async Task RunAsync_ShortOptions_OverrideConfiguration()
+    {
+        var exitCode = await RunAsync(["-n", "Primary", "-d", "10", "-j", "20", "-e", "local"]);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("and 10 to 30 ms between steps.", ReadReport());
+        Assert.Contains("- Host: https://primary.example.com/", ReadReport());
+    }
+
+    [Fact]
+    public async Task RunAsync_ShortHostOption_IsNotHelp()
+    {
+        var exitCode = await RunAsync(["-H", "https://other.example.com"]);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("- Host: https://other.example.com/", ReadReport());
     }
 
     [Theory]
@@ -165,6 +193,8 @@ public sealed class HailstormHostTests : IDisposable
     [Theory]
     [InlineData("--environment", "Testing")]
     [InlineData("--environment=Testing")]
+    [InlineData("-e", "Testing")]
+    [InlineData("-e=Testing")]
     public void CreateBuilder_Environment_IsUsedByHost(params string[] args)
     {
         Assert.Equal("Testing", HailstormHost.CreateBuilder(args).Environment.EnvironmentName);
@@ -234,10 +264,12 @@ public sealed class HailstormHostTests : IDisposable
         Assert.Empty(_hostedService.Events);
     }
 
-    [Fact]
-    public async Task RunAsync_Help_ShowsOptionsOnceWithoutRunning()
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public async Task RunAsync_Help_ShowsOptionsOnceWithoutRunning(string option)
     {
-        var exitCode = await RunAsync(["--help"]);
+        var exitCode = await RunAsync([option]);
 
         Assert.Equal(0, exitCode);
         Assert.Empty(_step.Contexts);
@@ -281,6 +313,127 @@ public sealed class HailstormHostTests : IDisposable
 
         Assert.Equal(1, exitCode);
         Assert.Contains("- Result: **Canceled**", ReadReport());
+    }
+
+    [Theory]
+    // the first choice selects all scenarios
+    [InlineData(new[] { ConsoleKey.Spacebar, ConsoleKey.Enter }, new[] { "Test", "[Other]", "Third" })]
+    [InlineData(new[] { ConsoleKey.DownArrow, ConsoleKey.DownArrow, ConsoleKey.Spacebar, ConsoleKey.Enter }, new[] { "[Other]" })]
+    // a selection is required, so the first Enter is ignored
+    [InlineData(new[] { ConsoleKey.Enter, ConsoleKey.DownArrow, ConsoleKey.Spacebar, ConsoleKey.Enter }, new[] { "Test" })]
+    public async Task RunAsync_NoScenarioOnInteractiveConsole_RunsSelected(ConsoleKey[] keys, string[] expected)
+    {
+        _isInteractive = true;
+        _input = new TestInput(keys);
+        _otherScenarios = ["[Other]", "Third"];
+
+        var exitCode = await RunAsync([]);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("Which scenarios", _console.ToString());
+        Assert.Equal(expected, _step.Contexts.Select(context => context.Scenario).Distinct());
+    }
+
+    [Fact]
+    public async Task RunAsync_ScenarioOnInteractiveConsole_DoesNotAsk()
+    {
+        _isInteractive = true;
+        _input = new TestInput();
+        _otherScenarios = ["Other"];
+
+        var exitCode = await RunAsync(["other"]);
+
+        Assert.Equal(0, exitCode);
+        Assert.DoesNotContain("Which scenarios", _console.ToString());
+        Assert.Equal("Other", Assert.Single(_step.Contexts).Scenario);
+    }
+
+    [Fact]
+    public async Task RunAsync_SingleScenarioOnInteractiveConsole_DoesNotAsk()
+    {
+        _isInteractive = true;
+        _input = new TestInput();
+
+        var exitCode = await RunAsync([]);
+
+        Assert.Equal(0, exitCode);
+        Assert.DoesNotContain("Which scenarios", _console.ToString());
+        Assert.Equal(2, _step.Contexts.Count);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task RunAsync_NoScenarioAndInputNotAvailable_RunsAll(bool isInteractive, bool isRedirected)
+    {
+        _isInteractive = isInteractive;
+        _input = new TestInput() { IsRedirected = isRedirected };
+        _otherScenarios = ["Other"];
+
+        var exitCode = await RunAsync([]);
+
+        Assert.Equal(0, exitCode);
+        Assert.DoesNotContain("Which scenarios", _console.ToString());
+        Assert.Equal(["Test", "Other"], _step.Contexts.Select(context => context.Scenario).Distinct());
+    }
+
+    [Fact]
+    public async Task RunAsync_PromptCanceled_ReturnsErrorWithoutRunning()
+    {
+        _isInteractive = true;
+        _input = new TestInput() { IsCanceled = true };
+        _otherScenarios = ["Other"];
+
+        var exitCode = await RunAsync([]);
+
+        Assert.NotEqual(0, exitCode);
+        Assert.Empty(_step.Contexts);
+        Assert.Empty(_hostedService.Events);
+    }
+
+    /// <summary>
+    /// Presses the specified keys. The default input would read from the console of the test runner.
+    /// </summary>
+    private sealed class TestInput(params ConsoleKey[] keys) : IAnsiConsoleInput
+    {
+        private readonly Queue<ConsoleKey> _keys = new(keys);
+
+        public bool IsRedirected { get; init; }
+
+        public bool IsCanceled { get; init; }
+
+        public bool IsKeyAvailable()
+            => IsRedirected ? throw new InvalidOperationException("The input is redirected.") : _keys.Count > 0;
+
+        public ConsoleKeyInfo? ReadKey(bool intercept)
+            => IsCanceled
+                ? throw new OperationCanceledException()
+                : new ConsoleKeyInfo('\0', _keys.Dequeue(), shift: false, alt: false, control: false);
+
+        public Task<ConsoleKeyInfo?> ReadKeyAsync(bool intercept, CancellationToken cancellationToken)
+            => Task.FromResult(ReadKey(intercept));
+    }
+
+    /// <summary>
+    /// A console with another input.
+    /// </summary>
+    private sealed class TestConsole(IAnsiConsole console, IAnsiConsoleInput input) : IAnsiConsole
+    {
+        public Profile Profile => console.Profile;
+
+        public IAnsiConsoleCursor Cursor => console.Cursor;
+
+        public IAnsiConsoleInput Input => input;
+
+        public IExclusivityMode ExclusivityMode => console.ExclusivityMode;
+
+        public RenderPipeline Pipeline => console.Pipeline;
+
+        public void Clear(bool home) => console.Clear(home);
+
+        public void Write(IRenderable renderable) => console.Write(renderable);
+
+        public void WriteAnsi(Action<AnsiWriter> action) => console.WriteAnsi(action);
     }
 
     private sealed class TestHostedService : IHostedService

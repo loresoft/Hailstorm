@@ -17,7 +17,7 @@ You need the .NET 11 SDK. Run the commands from the root of the repository.
    dotnet run --project sample/Shopping.Service -c Release
    ```
 
-2. Run both tests from another terminal:
+2. Run the tests from another terminal, and select `All scenarios` when asked:
 
    ```shell
    dotnet run --project sample/Shopping.Performance -c Release

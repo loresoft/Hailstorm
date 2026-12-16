@@ -395,7 +395,7 @@ To test another environment, add a file for it, and set `Environment` to the sam
 ```
 
 ```shell
-dotnet run -- --environment Staging
+dotnet run -- -e Staging
 ```
 
 The run stops with an error when the names are not the same. Otherwise, a misspelled name would test the default host.
@@ -417,20 +417,23 @@ Request paths are added to it when they do not start with a slash: `products`, n
 ```text
 ShopTests [SCENARIOS] [OPTIONS]
 
-    --environment <NAME>       Loads appsettings.<NAME>.json
-    --host <URL>               Address of the API to test
-    --node <NAME>              Configured node to test instead of the host
+-e, --environment <NAME>       Loads appsettings.<NAME>.json
+-H, --host <URL>               Address of the API to test
+-n, --node <NAME>              Configured node to test instead of the host
 -i, --iterations <COUNT>       Total number of iterations for each scenario
 -c, --concurrency <COUNT>      Number of iterations to run at the same time
-    --delay <MILLISECONDS>     Minimum time to wait between steps
-    --jitter <MILLISECONDS>    Most random time to add to each delay
+-d, --delay <MILLISECONDS>     Minimum time to wait between steps
+-j, --jitter <MILLISECONDS>    Most random time to add to each delay
 -p, --parameter <NAME=VALUE>   Scenario parameter. Can be repeated
 -o, --output <DIRECTORY>       Directory for the markdown report (default: TestResults)
 -v, --verbose                  Logs each step and HTTP request, and the details of errors
 -h, --help                     Shows the options
 ```
 
-All scenarios run when no names are given. The options apply to every scenario that runs.
+When no names are given, Hailstorm asks which scenarios to run. It runs all of them without asking when the console is not interactive,
+such as on a build server or when the input or output is redirected. A single registered scenario also runs without asking.
+
+The options apply to every scenario that runs.
 With `dotnet run`, put `--` before the options:
 
 ```shell
