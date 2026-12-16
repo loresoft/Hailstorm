@@ -11,7 +11,6 @@ public class ViewProductStep(ShopClient client) : ISequenceStep<CartState>
 
         var actual = await client.GetProductAsync(product.Id, context.CancellationToken);
 
-        if (actual != product)
-            throw new InvalidOperationException("The product is not the same as in the list.");
+        Ensure.Equal(product, actual);
     }
 }

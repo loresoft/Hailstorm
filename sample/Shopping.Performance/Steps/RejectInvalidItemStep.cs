@@ -11,11 +11,11 @@ public class RejectInvalidItemStep(ShopClient client) : ISequenceStep<CartState>
         var cartId = context.State.CartId;
         var productId = context.State.Products[0].Id;
 
-        await ShopClient.ExpectErrorAsync(
+        await Ensure.FailsAsync(
             HttpStatusCode.BadRequest,
             client.AddItemAsync(cartId, productId, quantity: 0, context.CancellationToken));
 
-        await ShopClient.ExpectErrorAsync(
+        await Ensure.FailsAsync(
             HttpStatusCode.NotFound,
             client.AddItemAsync(cartId, productId: -1, quantity: 1, context.CancellationToken));
     }

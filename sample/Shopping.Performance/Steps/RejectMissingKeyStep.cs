@@ -12,6 +12,6 @@ public class RejectMissingKeyStep(IHttpClientFactory factory) : ISequenceStep<Ca
     {
         var client = new ShopClient(factory.CreateClient(ClientName));
 
-        return ShopClient.ExpectErrorAsync(HttpStatusCode.Unauthorized, client.CreateCartAsync(context.CancellationToken));
+        return Ensure.FailsAsync(HttpStatusCode.Unauthorized, client.CreateCartAsync(context.CancellationToken));
     }
 }

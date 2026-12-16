@@ -1,4 +1,4 @@
-using System.Net;
+using Hailstorm;
 
 namespace Shopping.Performance;
 
@@ -44,24 +44,8 @@ public class ShopClient(HttpClient client)
     public Task<Order> GetOrderAsync(Guid id, CancellationToken cancellationToken)
         => SendAsync<Order>(HttpMethod.Get, $"orders/{id}", null, cancellationToken);
 
-    /// <summary>
-    /// Passes when the request fails with the expected status code.
-    /// </summary>
-    public static async Task ExpectErrorAsync(HttpStatusCode expected, Task request)
-    {
-        try
-        {
-            await request;
-        }
-        catch (HttpRequestException ex) when (ex.StatusCode == expected)
-        {
-            return;
-        }
-
-        throw new InvalidOperationException($"The request succeeded, but should fail with {(int)expected} ({expected}).");
-    }
-
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+        where T : class
     {
         using var request = new HttpRequestMessage(method, path);
 
@@ -71,7 +55,8 @@ public class ShopClient(HttpClient client)
         using var response = await client.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
 
-        return await response.Content.ReadFromJsonAsync<T>(cancellationToken)
-            ?? throw new InvalidOperationException("The response is empty.");
+        var content = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+
+        return Ensure.NotNull(content, "The response");
     }
 }

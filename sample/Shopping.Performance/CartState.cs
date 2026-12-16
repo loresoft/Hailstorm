@@ -1,3 +1,5 @@
+using Hailstorm;
+
 namespace Shopping.Performance;
 
 /// <summary>
@@ -24,12 +26,10 @@ public class CartState
         var expectedItems = Expected.Select(item => (item.Key.Id, item.Value)).Order();
         var actualItems = items.Select(item => (item.ProductId, item.Quantity)).Order();
 
-        if (!expectedItems.SequenceEqual(actualItems))
-            throw new InvalidOperationException("The items are not the items that were added.");
+        Ensure.SequenceEqual(expectedItems, actualItems, "The cart");
 
         var expectedTotal = Expected.Sum(item => item.Key.Price * item.Value);
 
-        if (total != expectedTotal)
-            throw new InvalidOperationException("The total does not match the items.");
+        Ensure.Equal(expectedTotal, total, "The total");
     }
 }

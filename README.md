@@ -85,9 +85,8 @@ public class ListProductsStep(ShopClient client) : ISequenceStep<BrowseState>
     {
         context.State.Products = await client.GetProductsAsync(context.CancellationToken) ?? [];
 
-        // an exception fails the step
-        if (context.State.Products.Length == 0)
-            throw new InvalidOperationException("The shop has no products.");
+        // fails the step when there are no products
+        Ensure.NotEmpty(context.State.Products);
     }
 }
 
@@ -98,8 +97,8 @@ public class ViewProductStep(ShopClient client) : ISequenceStep<BrowseState>
         var expected = Random.Shared.GetItems(context.State.Products, 1)[0];
         var actual = await client.GetProductAsync(expected.Id, context.CancellationToken);
 
-        if (actual != expected)
-            throw new InvalidOperationException("The product is not the same as in the list.");
+        // fails the step when the product is not the same as in the list
+        Ensure.Equal(expected, actual);
     }
 }
 ```
@@ -171,7 +170,7 @@ Every iteration has its own state, service scope, and `ScenarioContext`. Scenari
 
 ## Steps
 
-A step passes when it completes, and fails when it throws an exception. Use any assertion library, or throw an exception as in the quick start.
+A step passes when it completes, and fails when it throws an exception. Use [`Ensure`](#checks), any assertion library, or throw an exception.
 When a step fails, the remaining steps of its iteration are skipped. Other iterations continue.
 
 ### Context
@@ -190,6 +189,45 @@ When a step fails, the remaining steps of its iteration are skipped. Other itera
 Pass `CancellationToken` to each request, so that Ctrl+C stops the test at once. The report is still written, and steps that were interrupted are reported as canceled. A second Ctrl+C ends the process.
 
 Use `Cancel` when an iteration has nothing more to do, such as a customer who leaves before the checkout. It is reported as canceled.
+
+### Checks
+
+`Ensure` checks a value, and fails the step when the value is not as expected. The expected value comes first:
+
+```csharp
+var order = await client.GetOrderAsync(id, context.CancellationToken);
+
+Ensure.NotNull(order);
+Ensure.Equal(25m, order.Total);
+Ensure.True(order.Items.Any(item => item.IsGift), "The order has no gift.");
+
+// the API must reject the request
+await Ensure.FailsAsync(HttpStatusCode.NotFound, client.GetOrderAsync(Guid.Empty, context.CancellationToken));
+```
+
+The message contains the code of the checked value, so you do not have to write it:
+
+```text
+order.Total is '20' but '25' was expected.
+```
+
+| Method              | Passes when                                                                |
+| ------------------- | -------------------------------------------------------------------------- |
+| `True`, `False`     | The condition is true or false. The optional text is the whole message     |
+| `Equal`, `NotEqual` | The values are equal or not. For lists, use `SequenceEqual`                |
+| `AtLeast`, `AtMost` | The value is not below the minimum or above the maximum                    |
+| `NotNull`           | The value is not null. Returns the value                                   |
+| `NotEmpty`          | The text is not blank, or the list has items. Returns the text or the list |
+| `Count`             | The list has this number of items                                          |
+| `Single`            | The list has exactly one item. Returns the item                            |
+| `Contains`          | An item of the list matches a condition. Returns the first match           |
+| `SequenceEqual`     | The list has the expected items in the same order                          |
+| `StatusCode`        | The `HttpResponseMessage` has this status code                             |
+| `FailsAsync`        | The request throws an `HttpRequestException` with this status code         |
+| `ThrowsAsync`       | The task throws this type of exception. Returns the exception              |
+
+- To use a name instead of the code, add it as the last argument: `Ensure.Equal(25m, order.Total, "The total")`.
+- Messages are written to the [report](#reports) and contain the compared values. To check a secret, use `True`, which does not show the values.
 
 ### Parameters
 
@@ -408,7 +446,7 @@ dotnet run -- Browse -i 1 --verbose
 | 0         | No iteration failed. Iterations that a step ended with `Cancel` do not fail   |
 | Not 0     | An iteration failed, the run was stopped, or a setting or option is not valid |
 
-Slow responses do not fail a test. To set a limit, use the timeout of the HTTP client, or measure the time in a step and throw an exception.
+Slow responses do not fail a test. To set a limit, use the timeout of the HTTP client, or measure the time in a step and check it with `Ensure.AtMost`.
 
 ### Verbose logs
 

@@ -8,6 +8,6 @@ public class RejectEmptyCheckoutStep(ShopClient client) : ISequenceStep<CartStat
 {
     public Task ExecuteAsync(ScenarioContext<CartState> context)
     {
-        return ShopClient.ExpectErrorAsync(HttpStatusCode.Conflict, client.CheckoutAsync(context.State.CartId, context.CancellationToken));
+        return Ensure.FailsAsync(HttpStatusCode.Conflict, client.CheckoutAsync(context.State.CartId, context.CancellationToken));
     }
 }

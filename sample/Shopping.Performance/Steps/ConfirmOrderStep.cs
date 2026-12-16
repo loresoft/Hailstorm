@@ -16,6 +16,6 @@ public class ConfirmOrderStep(ShopClient client) : ISequenceStep<CartState>
         var order = await client.GetOrderAsync(state.OrderId, context.CancellationToken);
         state.Verify(order.Items, order.Total);
 
-        await ShopClient.ExpectErrorAsync(HttpStatusCode.NotFound, client.CheckoutAsync(state.CartId, context.CancellationToken));
+        await Ensure.FailsAsync(HttpStatusCode.NotFound, client.CheckoutAsync(state.CartId, context.CancellationToken));
     }
 }
