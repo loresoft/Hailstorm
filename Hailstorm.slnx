@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/Build/">
+    <File Path="Directory.Packages.props" />
+    <File Path="README.md" />
+    <File Path="src/Directory.Build.props" />
+  </Folder>
+  <Folder Name="/Sample/">
+    <File Path="sample/README.md" />
+    <Project Path="sample/Shopping.Performance/Shopping.Performance.csproj" />
+    <Project Path="sample/Shopping.Service/Shopping.Service.csproj" />
+  </Folder>
+  <Project Path="src/Hailstorm/Hailstorm.csproj" />
+  <Project Path="test/Hailstorm.Tests/Hailstorm.Tests.csproj" />
+</Solution>

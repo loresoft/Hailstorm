@@ -1,0 +1,52 @@
+@HostAddress = http://localhost:5080
+@ApiKey = sample-shopping-cart-key
+# copy the ids from the responses
+@CartId = 00000000-0000-0000-0000-000000000000
+@OrderId = 00000000-0000-0000-0000-000000000000
+
+### Products, public
+GET {{HostAddress}}/products?category=Outdoor
+
+### One product, public
+GET {{HostAddress}}/products/1
+
+### Create a cart without a key (401)
+POST {{HostAddress}}/carts
+
+### Create a cart
+POST {{HostAddress}}/carts
+X-API-KEY: {{ApiKey}}
+
+### Get the cart
+GET {{HostAddress}}/carts/{{CartId}}
+X-API-KEY: {{ApiKey}}
+
+### Add an item
+POST {{HostAddress}}/carts/{{CartId}}/items
+X-API-KEY: {{ApiKey}}
+Content-Type: application/json
+
+{ "productId": 1, "quantity": 2 }
+
+### Change the quantity
+PUT {{HostAddress}}/carts/{{CartId}}/items/1
+X-API-KEY: {{ApiKey}}
+Content-Type: application/json
+
+{ "quantity": 5 }
+
+### Remove the item
+DELETE {{HostAddress}}/carts/{{CartId}}/items/1
+X-API-KEY: {{ApiKey}}
+
+### Check out
+POST {{HostAddress}}/carts/{{CartId}}/checkout
+X-API-KEY: {{ApiKey}}
+
+### Get the order
+GET {{HostAddress}}/orders/{{OrderId}}
+X-API-KEY: {{ApiKey}}
+
+### Delete the cart
+DELETE {{HostAddress}}/carts/{{CartId}}
+X-API-KEY: {{ApiKey}}
