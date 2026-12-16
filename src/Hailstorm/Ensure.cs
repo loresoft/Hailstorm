@@ -123,6 +123,20 @@ public static class Ensure
     }
 
     /// <summary>
+    /// Checks that a value is <see langword="null"/>, such as an error that must not be set.
+    /// </summary>
+    /// <param name="value">The value to check.</param>
+    /// <param name="name">The name of the value in the error message.</param>
+    /// <exception cref="InvalidOperationException">The value is not <see langword="null"/>.</exception>
+    public static void Null(
+        object? value,
+        [CallerArgumentExpression(nameof(value))] string? name = null)
+    {
+        if (value is not null)
+            throw new InvalidOperationException($"{name} is {Format(value)} but null was expected.");
+    }
+
+    /// <summary>
     /// Checks that a value is not <see langword="null"/>, such as a response body.
     /// </summary>
     /// <typeparam name="T">The type of the value.</typeparam>
@@ -152,6 +166,36 @@ public static class Ensure
         where T : struct
     {
         return value ?? throw new InvalidOperationException($"{name} is null.");
+    }
+
+    /// <summary>
+    /// Checks that a text is <see langword="null"/>, empty, or only white space.
+    /// </summary>
+    /// <param name="value">The text to check.</param>
+    /// <param name="name">The name of the text in the error message.</param>
+    /// <exception cref="InvalidOperationException">The text has other characters than white space.</exception>
+    public static void Empty(
+        string? value,
+        [CallerArgumentExpression(nameof(value))] string? name = null)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            throw new InvalidOperationException($"{name} is {Format(value)} but no text was expected.");
+    }
+
+    /// <summary>
+    /// Checks that a list is <see langword="null"/> or has no items. To fail when the list is <see langword="null"/>, use <see cref="Count{T}"/> with 0.
+    /// </summary>
+    /// <param name="items">The list to check.</param>
+    /// <param name="name">The name of the list in the error message.</param>
+    /// <exception cref="InvalidOperationException">The list has items.</exception>
+    public static void Empty(
+        IEnumerable? items,
+        [CallerArgumentExpression(nameof(items))] string? name = null)
+    {
+        var count = items?.Cast<object?>().Count() ?? 0;
+
+        if (count != 0)
+            throw CreateCountException(name, 0, count);
     }
 
     /// <summary>

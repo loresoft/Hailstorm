@@ -216,7 +216,9 @@ order.Total is '20' but '25' was expected.
 | `True`, `False`     | The condition is true or false. The optional text is the whole message     |
 | `Equal`, `NotEqual` | The values are equal or not. For lists, use `SequenceEqual`                |
 | `AtLeast`, `AtMost` | The value is not below the minimum or above the maximum                    |
+| `Null`              | The value is null                                                          |
 | `NotNull`           | The value is not null. Returns the value                                   |
+| `Empty`             | The text is null or blank, or the list is null or has no items             |
 | `NotEmpty`          | The text is not blank, or the list has items. Returns the text or the list |
 | `Count`             | The list has this number of items                                          |
 | `Single`            | The list has exactly one item. Returns the item                            |

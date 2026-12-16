@@ -86,6 +86,19 @@ public sealed class EnsureTests
     }
 
     [Fact]
+    public void Null_Value_FailsWhenSet()
+    {
+        int? number = 1;
+        int? missing = null;
+
+        Ensure.Null(_empty.Items);
+        Ensure.Null(missing);
+
+        AssertFails("_order.Id is 'A1' but null was expected.", () => Ensure.Null(_order.Id));
+        AssertFails("number is '1' but null was expected.", () => Ensure.Null(number));
+    }
+
+    [Fact]
     public void NotNull_Value_ReturnsValue()
     {
         int? number = 1;
@@ -96,6 +109,21 @@ public sealed class EnsureTests
 
         AssertFails("_empty.Items is null.", () => Ensure.NotNull(_empty.Items));
         AssertFails("missing is null.", () => Ensure.NotNull(missing));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Empty_BlankText_Passes(string? text)
+    {
+        Ensure.Empty(text);
+    }
+
+    [Fact]
+    public void Empty_Text_Fails()
+    {
+        AssertFails("_order.Id is 'A1' but no text was expected.", () => Ensure.Empty(_order.Id));
     }
 
     [Theory]
@@ -116,6 +144,19 @@ public sealed class EnsureTests
     #endregion
 
     #region Lists
+
+    [Fact]
+    public void Empty_List_FailsWhenItHasItems()
+    {
+        int[] none = [];
+        int[] numbers = [1, 2];
+
+        Ensure.Empty(none);
+        Ensure.Empty(_empty.Items);
+
+        AssertFails("The number of items in _order.Items is 2 but 0 was expected.", () => Ensure.Empty(_order.Items));
+        AssertFails("The number of items in numbers is 2 but 0 was expected.", () => Ensure.Empty(numbers));
+    }
 
     [Fact]
     public void NotEmpty_List_ReturnsList()
