@@ -47,6 +47,8 @@ public sealed class HailstormHostTests : IDisposable
             Ansi = _isInteractive ? AnsiSupport.Yes : AnsiSupport.No,
             Interactive = _isInteractive ? InteractionSupport.Yes : InteractionSupport.No,
             Out = new AnsiConsoleOutput(_console),
+            // a build server, such as GitHub Actions, would override the settings above
+            Enrichment = new ProfileEnrichment { UseDefaultEnrichers = false },
         })));
 
         using var host = builder.Build();

@@ -1,12 +1,12 @@
 # Hailstorm
 
-A light weight API testing framework for acceptance and performance tests.
+A lightweight API testing framework for acceptance and performance tests.
 
 [![Build Project](https://github.com/loresoft/Hailstorm/actions/workflows/dotnet.yml/badge.svg)](https://github.com/loresoft/Hailstorm/actions/workflows/dotnet.yml)
 [![Coverage Status](https://coveralls.io/repos/github/loresoft/Hailstorm/badge.svg?branch=main)](https://coveralls.io/github/loresoft/Hailstorm?branch=main)
 [![Hailstorm](https://img.shields.io/nuget/v/Hailstorm.svg)](https://www.nuget.org/packages/Hailstorm/)
 
-Write the steps of a test once in C#. Run them one time to check that an API is correct, or thousands of times at once to check that it is fast.
+Write your API tests in C# and use them two ways: run a test once to verify that the API works, or run it thousands of times concurrently to measure how it performs under load.
 
 - **Plain .NET:** a test is a console app that uses dependency injection, configuration, and logging as any other .NET app does
 - **Realistic load:** set the iterations, concurrency, and random delays, and [mix common and rare cases](#random-test-data)

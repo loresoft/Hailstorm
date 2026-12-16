@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
-    <Description>Light weight API testing framework for acceptance and performance tests.</Description>
+    <Description>Lightweight API testing framework for acceptance and performance tests.</Description>
   </PropertyGroup>
 
   <ItemGroup>

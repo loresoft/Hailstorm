@@ -193,6 +193,8 @@ public sealed class ReportTests
         {
             Ansi = AnsiSupport.No,
             Out = new AnsiConsoleOutput(writer),
+            // a build server, such as GitHub Actions, would override the settings above
+            Enrichment = new ProfileEnrichment { UseDefaultEnrichers = false },
         });
         console.Profile.Width = 80;
 
